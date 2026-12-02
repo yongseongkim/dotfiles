@@ -37,6 +37,11 @@ if [ ! -x "$HOME/.local/bin/claude" ]; then
 	curl -fsSL https://claude.ai/install.sh | bash
 fi
 
+# agy 설치 스크립트가 ~/.zshrc에 절대 경로 PATH를 덧붙이므로, .zshrc 심볼릭 링크를 걸기 전에 설치한다.
+if [ ! -x "$HOME/.local/bin/agy" ]; then
+	curl -fsSL https://antigravity.google/cli/install.sh | bash
+fi
+
 # RUNZSH=no가 없으면 설치 스크립트가 마지막에 zsh를 띄워서 bootstrap이 거기서 멈춘다.
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
 	RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
@@ -75,6 +80,22 @@ ln -nfs "$DOTFILES/claude/commands" "$HOME/.claude/commands"
 if [ ! -x "$HOME/.local/bin/cship" ]; then
 	curl -fsSL https://cship.dev/install.sh | bash
 fi
+
+# 이후 갱신과 새 플러그인 링크 추가는 .zshrc의 agy()가 실행 때마다 처리한다.
+if [ ! -d "$HOME/agent-plugins/.git" ]; then
+	git clone https://github.com/yongseongkim/agent-plugins.git "$HOME/agent-plugins"
+else
+	git -C "$HOME/agent-plugins" pull --ff-only || true
+fi
+mkdir -p "$HOME/.gemini/config/plugins"
+for p in "$HOME/agent-plugins/plugins"/*; do
+	[ -f "$p/plugin.json" ] || continue
+	target="$HOME/.gemini/config/plugins/$(basename "$p")"
+	if [ -e "$target" ] && [ ! -L "$target" ]; then
+		mv "$target" "$target.bak"
+	fi
+	ln -nfs "$p" "$target"
+done
 
 curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
 	https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim

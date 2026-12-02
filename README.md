@@ -21,8 +21,11 @@ fonts, and system preferences, all driven by `bootstrap.sh`.
 ## What bootstrap does
 
 - Installs Homebrew packages, casks, App Store apps, and VS Code extensions
-  from [`Brewfile`](Brewfile), plus oh-my-zsh, Claude Code, and its `cship`
-  statusline.
+  from [`Brewfile`](Brewfile), plus oh-my-zsh, Claude Code (with `cship`), and
+  Antigravity CLI (`agy`).
+- Clones [`yongseongkim/agent-plugins`](https://github.com/yongseongkim/agent-plugins)
+  to `~/agent-plugins` and symlinks its plugins into `~/.gemini/config/plugins/`
+  (`.zshrc`'s `agy` wrapper keeps the repo and links synced on each launch).
 - Symlinks [`bin/`](bin) dotfiles into `$HOME`, the [`ghostty/`](ghostty)
   config into `~/.config`, [`vscode/`](vscode) and [`lazygit/`](lazygit)
   configs into `~/Library/Application Support`, and [`claude/`](claude)
