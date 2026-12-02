@@ -94,6 +94,11 @@ Repo-specific notes:
 - Caps Lock remapping in `macos.sh` is keyed per keyboard (`vendor-product-0`;
   `0-0-0` is the Apple Silicon built-in). A new external keyboard needs its own
   entry: get its IDs from `hidutil list`.
+- Antigravity CLI (`agy`) is installed via its official script before `.zshrc`
+  is symlinked so its PATH append doesn't dirty `bin/.zshrc` (`$HOME/.local/bin`
+  is already in `PATH`). Its plugins are symlinked from `~/agent-plugins/plugins/`
+  into `~/.gemini/config/plugins/` by `bootstrap.sh` and kept in sync by the
+  `agy()` wrapper in `bin/.zshrc`.
 
 ## Verifying changes
 

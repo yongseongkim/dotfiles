@@ -44,6 +44,29 @@ lg()
     fi
 }
 
+# SessionStart 훅은 첫 메시지 직전에 돌아 플러그인 로드보다 늦고, plugins.json만으로는 agy가 플러그인을 읽지 못한다.
+# 그래서 agy를 띄우기 전에 agent-plugins를 pull하고 심볼릭 링크를 맞춘다.
+agy() {
+    local p link
+    if [ -d "$HOME/agent-plugins/.git" ]; then
+        GIT_TERMINAL_PROMPT=0 git -C "$HOME/agent-plugins" \
+            -c http.lowSpeedLimit=1 -c http.lowSpeedTime=5 \
+            pull --ff-only --quiet 2>/dev/null || true
+    fi
+    if [ -d "$HOME/agent-plugins/plugins" ]; then
+        mkdir -p "$HOME/.gemini/config/plugins"
+        for p in "$HOME/agent-plugins/plugins"/*(/N); do
+            [ -f "$p/plugin.json" ] && ln -sfn "$p" "$HOME/.gemini/config/plugins/${p:t}"
+        done
+        for link in "$HOME/.gemini/config/plugins"/*(@N); do
+            case "$(readlink "$link")" in
+                "$HOME/agent-plugins/plugins/"*) [ -f "$link/plugin.json" ] || rm -f "$link" ;;
+            esac
+        done
+    fi
+    command agy "$@"
+}
+
 alias disktop10="du -shx * | sort -rh | head -10"
 alias cl="claude"
 alias homelab-db='ssh -N -o ExitOnForwardFailure=yes -L 15432:10.43.166.166:5432 homelab'
