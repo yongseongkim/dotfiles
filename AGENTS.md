@@ -15,6 +15,7 @@ preferences. Target platform is macOS on Apple Silicon (Homebrew at
 |---------------------|----------------------------------------------------------------|
 | `bootstrap.sh`      | One-shot machine setup. Run from a fresh checkout.             |
 | `macos.sh`          | `defaults write` system prefs (appearance, keyboard, input sources, shortcuts, trackpad, dock, Finder, typing). Called by bootstrap; safe to re-run. |
+| `sync-agent-plugins.sh` | Clones/pulls `~/agent-plugins` and syncs its plugins to `agy`, Claude Code, and Codex (HEAD-cached per tool). |
 | `Brewfile`          | Homebrew formulae, casks, `mas` App Store apps, `vscode` extensions (`brew bundle`). |
 | `nvim/`             | LazyVim (Neovim) config, symlinked to `~/.config/nvim`.       |
 | `ghostty/config`    | Ghostty terminal config, symlinked to `~/.config/ghostty/config`. |
@@ -96,13 +97,15 @@ Repo-specific notes:
   entry: get its IDs from `hidutil list`.
 - Antigravity CLI (`agy`) is installed via its official script before `.zshrc`
   is symlinked so its PATH append doesn't dirty `bin/.zshrc` (`$HOME/.local/bin`
-  is already in `PATH`). Its plugins are symlinked from `~/agent-plugins/plugins/`
-  into `~/.gemini/config/plugins/` by `bootstrap.sh` and kept in sync by the
-  `agy()` wrapper in `bin/.zshrc`.
+  is already in `PATH`). `sync-agent-plugins.sh` syncs `~/agent-plugins` into
+  `agy` (`~/.gemini/config/plugins/` symlinks), Claude Code, and Codex;
+  `bootstrap.sh` runs it with `--force all`, and the `agy()`/`claude()`/`codex()`
+  wrappers in `bin/.zshrc` re-sync per tool only when `~/agent-plugins`'s `HEAD`
+  changes (tracked under `~/.cache/agent-plugins-sync/`).
 
 ## Verifying changes
 
-- Syntax-check scripts: `sh -n bootstrap.sh && sh -n macos.sh`.
+- Syntax-check scripts: `sh -n bootstrap.sh && sh -n macos.sh && sh -n sync-agent-plugins.sh && zsh -n bin/.zshrc`.
 - Validate the Brewfile: `brew bundle list --file=Brewfile`.
 - Check the Neovim config loads: `nvim --headless +q`.
 - There is no test suite; changes are validated by running the scripts.
