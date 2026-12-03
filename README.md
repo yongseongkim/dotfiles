@@ -24,8 +24,9 @@ fonts, and system preferences, all driven by `bootstrap.sh`.
   from [`Brewfile`](Brewfile), plus oh-my-zsh, Claude Code (with `cship`), and
   Antigravity CLI (`agy`).
 - Clones [`yongseongkim/agent-plugins`](https://github.com/yongseongkim/agent-plugins)
-  to `~/agent-plugins` and symlinks its plugins into `~/.gemini/config/plugins/`
-  (`.zshrc`'s `agy` wrapper keeps the repo and links synced on each launch).
+  to `~/agent-plugins` and syncs its plugins to Antigravity (`agy`), Claude Code,
+  and Codex via [`sync-agent-plugins.sh`](sync-agent-plugins.sh) (`.zshrc`
+  wrappers keep each tool synced whenever `~/agent-plugins` advances).
 - Symlinks [`bin/`](bin) dotfiles into `$HOME`, the [`ghostty/`](ghostty)
   config into `~/.config`, [`vscode/`](vscode) and [`lazygit/`](lazygit)
   configs into `~/Library/Application Support`, and [`claude/`](claude)
@@ -50,6 +51,7 @@ fonts, and system preferences, all driven by `bootstrap.sh`.
 |----------------|----------------------------------------------------|
 | `bootstrap.sh` | One-shot machine setup.                            |
 | `macos.sh`     | macOS defaults (keyboard, trackpad, dock, Finder, typing). |
+| `sync-agent-plugins.sh` | Syncs `~/agent-plugins` to `agy`, Claude Code, and Codex. |
 | `Brewfile`     | Homebrew formulae, casks, App Store apps, VS Code extensions. |
 | `nvim/`        | LazyVim config → `~/.config/nvim`.                 |
 | `ghostty/`     | Ghostty config → `~/.config/ghostty`.              |

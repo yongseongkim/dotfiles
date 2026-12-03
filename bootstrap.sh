@@ -81,21 +81,9 @@ if [ ! -x "$HOME/.local/bin/cship" ]; then
 	curl -fsSL https://cship.dev/install.sh | bash
 fi
 
-# 이후 갱신과 새 플러그인 링크 추가는 .zshrc의 agy()가 실행 때마다 처리한다.
-if [ ! -d "$HOME/agent-plugins/.git" ]; then
-	git clone https://github.com/yongseongkim/agent-plugins.git "$HOME/agent-plugins"
-else
-	git -C "$HOME/agent-plugins" pull --ff-only || true
-fi
-mkdir -p "$HOME/.gemini/config/plugins"
-for p in "$HOME/agent-plugins/plugins"/*; do
-	[ -f "$p/plugin.json" ] || continue
-	target="$HOME/.gemini/config/plugins/$(basename "$p")"
-	if [ -e "$target" ] && [ ! -L "$target" ]; then
-		mv "$target" "$target.bak"
-	fi
-	ln -nfs "$p" "$target"
-done
+# agy, Claude Code, Codex의 개인 플러그인을 한 번에 등록·설치한다.
+# 이후 갱신은 .zshrc의 각 CLI 래퍼가 ~/agent-plugins의 HEAD 변경 시점에 처리한다.
+sh "$DOTFILES/sync-agent-plugins.sh" --force all || true
 
 curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
 	https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
