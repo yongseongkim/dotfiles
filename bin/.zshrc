@@ -1,21 +1,31 @@
 export ZSH="$HOME/.oh-my-zsh"
 
-export LANG=ko_KR.UTF-8
-export LC_ALL=ko_KR.UTF-8
-
-# asdf 0.16+ (Go rewrite): no asdf.sh anymore — add shims + completions to PATH/fpath
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
-fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
+# WSL처럼 ko_KR.UTF-8 로케일이 없는 환경에서 강제로 지정하면 매 명령마다 로케일 경고가 뜬다.
+if [[ "$OSTYPE" == darwin* ]] || locale -a 2>/dev/null | grep -qi '^ko_KR\.utf-\?8$'; then
+    export LANG=ko_KR.UTF-8
+    export LC_ALL=ko_KR.UTF-8
+fi
 
 autoload -Uz compinit && compinit
 
 source $ZSH/oh-my-zsh.sh
 
-export PATH=/opt/homebrew/bin:$PATH
+if [ -d /opt/homebrew/bin ]; then
+    export PATH="/opt/homebrew/bin:$PATH"
+elif [ -d /home/linuxbrew/.linuxbrew/bin ]; then
+    export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+fi
 export PATH="$HOME/.local/bin:$PATH"
 
-eval "$(zoxide init zsh)"
+command -v mise >/dev/null && eval "$(mise activate zsh)"
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 command -v direnv >/dev/null && eval "$(direnv hook zsh)"
+
+# Linux/WSL에는 macOS 키체인이 없으므로 파일 백엔드를 쓴다.
+if [[ "$OSTYPE" == linux* ]]; then
+    export AWS_VAULT_BACKEND=file
+fi
+[ -d "$HOME/go" ] && export GOPATH="$HOME/go"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
@@ -73,7 +83,13 @@ alias disktop10="du -shx * | sort -rh | head -10"
 alias cl="claude"
 alias homelab-db='ssh -N -o ExitOnForwardFailure=yes -L 15432:10.43.166.166:5432 homelab'
 
-source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
+if [ -f /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme ]; then
+    source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
+elif [ -f "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-theme" ]; then
+    source "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-theme"
+elif [ -f /home/linuxbrew/.linuxbrew/share/powerlevel10k/powerlevel10k.zsh-theme ]; then
+    source /home/linuxbrew/.linuxbrew/share/powerlevel10k/powerlevel10k.zsh-theme
+fi
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
@@ -84,4 +100,4 @@ if [ -d "$HOME/Documents/workspace.nosync/second-brain" ]; then
     export FT_COMMANDS_DIR="$HOME/Documents/workspace.nosync/second-brain/commands"
 fi
 
-if [ "$TMUX" = "" ]; then tmux; fi
+if [ "$TMUX" = "" ] && command -v tmux >/dev/null; then tmux; fi

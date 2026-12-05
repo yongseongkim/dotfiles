@@ -3,35 +3,67 @@
 set -e
 
 DOTFILES="$HOME/dotfiles"
+OS="$(uname -s)"
 
-# xcode-select --install은 설치 창만 띄우고 바로 끝나므로, 설치가 끝날 때까지 직접 기다린다.
-if ! xcode-select -p >/dev/null 2>&1; then
-	xcode-select --install
-	echo "Complete the Command Line Tools installation in the dialog..."
-	until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+mkdir -p "$HOME/.local/bin"
+export PATH="$HOME/.local/bin:$PATH"
+
+if [ "$OS" = "Darwin" ]; then
+	# xcode-select --install은 설치 창만 띄우고 바로 끝나므로, 설치가 끝날 때까지 직접 기다린다.
+	if ! xcode-select -p >/dev/null 2>&1; then
+		xcode-select --install
+		echo "Complete the Command Line Tools installation in the dialog..."
+		until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+	fi
+
+	if ! command -v brew >/dev/null 2>&1; then
+		/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	fi
+
+	# 방금 설치한 brew는 아직 이 셸의 PATH에 없다.
+	if [ -x /opt/homebrew/bin/brew ]; then
+		eval "$(/opt/homebrew/bin/brew shellenv)"
+	elif [ -x /usr/local/bin/brew ]; then
+		eval "$(/usr/local/bin/brew shellenv)"
+	fi
+
+	# xen0l/taps는 쓰지 않으므로, 이전 설치에서 남아 있으면 지운다.
+	brew untap xen0l/taps >/dev/null 2>&1 || true
+	# Homebrew 6부터는 trust 하지 않은 서드파티 tap의 formula를 불러오지 않는다.
+	if brew trust --help >/dev/null 2>&1; then
+		brew trust --tap adembc/tap hashicorp/tap tw93/tap
+	fi
+
+	brew update
+	brew bundle --file="$DOTFILES/Brewfile"
+	brew cleanup
+elif [ "$OS" = "Linux" ]; then
+	if ! command -v mise >/dev/null 2>&1; then
+		curl -fsSL https://mise.run | sh
+	fi
+
+	if ! command -v starship >/dev/null 2>&1; then
+		curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
+	fi
+
+	# Ubuntu 기본 저장소의 Neovim은 LazyVim 요구 버전보다 낮으므로 공식 릴리스 바이너리를 받는다.
+	if ! command -v nvim >/dev/null 2>&1; then
+		case "$(uname -m)" in
+			x86_64) nvim_arch="x86_64" ;;
+			aarch64|arm64) nvim_arch="arm64" ;;
+			*) nvim_arch="" ;;
+		esac
+		if [ -n "$nvim_arch" ]; then
+			nvim_tmp="$(mktemp -d)"
+			curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${nvim_arch}.tar.gz" -o "$nvim_tmp/nvim.tar.gz"
+			rm -rf "$HOME/.local/opt/nvim"
+			mkdir -p "$HOME/.local/opt/nvim"
+			tar -xzf "$nvim_tmp/nvim.tar.gz" -C "$HOME/.local/opt/nvim" --strip-components=1
+			ln -nfs "$HOME/.local/opt/nvim/bin/nvim" "$HOME/.local/bin/nvim"
+			rm -rf "$nvim_tmp"
+		fi
+	fi
 fi
-
-if ! command -v brew >/dev/null 2>&1; then
-	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-fi
-
-# 방금 설치한 brew는 아직 이 셸의 PATH에 없다.
-if [ -x /opt/homebrew/bin/brew ]; then
-	eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [ -x /usr/local/bin/brew ]; then
-	eval "$(/usr/local/bin/brew shellenv)"
-fi
-
-# xen0l/taps는 쓰지 않으므로, 이전 설치에서 남아 있으면 지운다.
-brew untap xen0l/taps >/dev/null 2>&1 || true
-# Homebrew 6부터는 trust 하지 않은 서드파티 tap의 formula를 불러오지 않는다.
-if brew trust --help >/dev/null 2>&1; then
-	brew trust --tap adembc/tap hashicorp/tap tw93/tap
-fi
-
-brew update
-brew bundle --file="$DOTFILES/Brewfile"
-brew cleanup
 
 if [ ! -x "$HOME/.local/bin/claude" ]; then
 	curl -fsSL https://claude.ai/install.sh | bash
@@ -48,6 +80,27 @@ if [ ! -d "$HOME/.oh-my-zsh" ]; then
 		sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 fi
 
+if [ "$OS" = "Linux" ]; then
+	p10k_dir="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
+	if [ ! -d "$p10k_dir" ]; then
+		git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$p10k_dir"
+	fi
+
+	# bin/.gitconfig의 gh credential helper는 macOS 경로 고정이므로 Linux/WSL은 로컬 설정으로 store를 덮어쓴다.
+	if [ ! -e "$HOME/.gitconfig.local" ]; then
+		cat <<'EOF' >"$HOME/.gitconfig.local"
+[credential]
+	helper = store
+[credential "https://github.com"]
+	helper =
+	helper = store
+[credential "https://gist.github.com"]
+	helper =
+	helper = store
+EOF
+	fi
+fi
+
 # 복사하지 않고 심볼릭 링크를 건다.
 # 그래야 repo에서 고친 내용이 바로 적용되고, 앱이 바꾼 설정도 repo의 diff로 보인다.
 ln -nfs "$DOTFILES/bin/.gitconfig"  "$HOME/.gitconfig"
@@ -57,13 +110,18 @@ ln -nfs "$DOTFILES/bin/.tmux.conf"  "$HOME/.tmux.conf"
 ln -nfs "$DOTFILES/bin/.vimrc"      "$HOME/.vimrc"
 ln -nfs "$DOTFILES/bin/.ideavimrc"  "$HOME/.ideavimrc"
 
-mkdir -p "$HOME/.config/ghostty"
-ln -nfs "$DOTFILES/ghostty/config" "$HOME/.config/ghostty/config"
+if [ "$OS" = "Darwin" ]; then
+	mkdir -p "$HOME/.config/ghostty"
+	ln -nfs "$DOTFILES/ghostty/config" "$HOME/.config/ghostty/config"
 
-vscode_user="$HOME/Library/Application Support/Code/User"
-mkdir -p "$vscode_user"
-ln -nfs "$DOTFILES/vscode/settings.json" "$vscode_user/settings.json"
-lazygit_dir="$HOME/Library/Application Support/lazygit"
+	vscode_user="$HOME/Library/Application Support/Code/User"
+	mkdir -p "$vscode_user"
+	ln -nfs "$DOTFILES/vscode/settings.json" "$vscode_user/settings.json"
+
+	lazygit_dir="$HOME/Library/Application Support/lazygit"
+else
+	lazygit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit"
+fi
 mkdir -p "$lazygit_dir"
 ln -nfs "$DOTFILES/lazygit/config.yml" "$lazygit_dir/config.yml"
 
@@ -77,17 +135,23 @@ ln -nfs "$DOTFILES/claude/commands" "$HOME/.claude/commands"
 
 # cship은 settings.json의 statusLine이 실행하는 Claude Code 상태 표시줄이다.
 # 설치 스크립트는 settings.json에 statusLine이 이미 있으면 건드리지 않으므로, 링크를 건 뒤에 실행한다.
+# Linux에서는 libsecret-tools 설치 여부를 묻는 프롬프트가 뜨므로 비대화형으로 건너뛴다.
 if [ ! -x "$HOME/.local/bin/cship" ]; then
-	curl -fsSL https://cship.dev/install.sh | bash
+	cship_tmp="$(mktemp)"
+	curl -fsSL https://cship.dev/install.sh -o "$cship_tmp"
+	printf 'n\n' | bash "$cship_tmp"
+	rm -f "$cship_tmp"
 fi
 
 # agy, Claude Code, Codex의 개인 플러그인을 한 번에 등록·설치한다.
 # 이후 갱신은 .zshrc의 각 CLI 래퍼가 ~/agent-plugins의 HEAD 변경 시점에 처리한다.
 sh "$DOTFILES/sync-agent-plugins.sh" --force all || true
 
-curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
-	https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-vim +'PlugInstall --sync' +qa
+if command -v vim >/dev/null 2>&1; then
+	curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
+		https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+	vim +'PlugInstall --sync' +qa
+fi
 
 mkdir -p "$HOME/.config"
 if [ -e "$HOME/.config/nvim" ] && [ ! -L "$HOME/.config/nvim" ]; then
@@ -95,49 +159,38 @@ if [ -e "$HOME/.config/nvim" ] && [ ! -L "$HOME/.config/nvim" ]; then
 fi
 ln -nfs "$DOTFILES/nvim" "$HOME/.config/nvim"
 
-mkdir -p "$HOME/Library/Fonts"
-for f in "$DOTFILES"/fonts/*; do
-	[ -f "$f" ] || continue
-	cp "$f" "$HOME/Library/Fonts/"
-done
+if [ "$OS" = "Darwin" ]; then
+	mkdir -p "$HOME/Library/Fonts"
+	for f in "$DOTFILES"/fonts/*; do
+		[ -f "$f" ] || continue
+		cp "$f" "$HOME/Library/Fonts/"
+	done
 
-# sh로 도는 이 스크립트는 .zshrc를 읽지 않으므로, asdf shim 경로를 직접 PATH에 넣는다.
-export ASDF_DATA_DIR="${ASDF_DATA_DIR:-$HOME/.asdf}"
-export PATH="$ASDF_DATA_DIR/shims:$PATH"
-
-asdf plugin add nodejs || true
-asdf install nodejs latest:18
-asdf set -u nodejs "$(asdf latest nodejs 18)"
-
-# aws-gate는 cffi 1.15.1에 고정된 pip 패키지라 Python 3.10에서만 빌드된다.
-# Homebrew formula는 brew가 정한 더 새로운 Python을 쓰므로, asdf Python 3.10에 pip으로 설치한다.
-asdf plugin add python || true
-asdf install python latest:3.10
-asdf set -u python "$(asdf latest python 3.10)"
-python -m pip install aws-gate
-asdf reshim python
-
-# CocoaPods와 fastlane이 이 Ruby를 쓴다.
-asdf plugin add ruby || true
-asdf install ruby latest:3.4
-asdf set -u ruby "$(asdf latest ruby 3.4)"
-
-# rustup은 스스로 업데이트하므로 Brewfile 대신 공식 설치 스크립트로 설치한다.
-# cargo를 PATH에 넣는 줄은 설치 스크립트가 ~/.zshenv와 ~/.profile에 추가한다.
-if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
-	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+	# rustup은 스스로 업데이트하므로 Brewfile 대신 공식 설치 스크립트로 설치한다.
+	# cargo를 PATH에 넣는 줄은 설치 스크립트가 ~/.zshenv와 ~/.profile에 추가한다.
+	if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+		curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+	fi
 fi
 
-# mason이 node를 쓰므로 asdf 설치 뒤에 실행한다.
-# Lazy install이 lazy-lock.json을 다시 쓰므로, 커밋된 파일을 되돌린 뒤 restore로 그 버전에 맞춘다.
-nvim_lock="$DOTFILES/nvim/lazy-lock.json"
-nvim_lock_backup="$(mktemp)"
-cp "$nvim_lock" "$nvim_lock_backup"
-nvim --headless "+Lazy! install" +qa
-cp "$nvim_lock_backup" "$nvim_lock"
-rm -f "$nvim_lock_backup"
-nvim --headless "+Lazy! restore" +qa
+# sh로 도는 이 스크립트는 .zshrc를 읽지 않으므로, mise shim 경로를 직접 PATH에 넣는다.
+export PATH="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$PATH"
+mise use --global node@24 python@3.15
 
-sh "$DOTFILES/macos.sh"
+# mason이 node를 쓰므로 런타임 설정 뒤에 실행한다.
+# Lazy install이 lazy-lock.json을 다시 쓰므로, 커밋된 파일을 되돌린 뒤 restore로 그 버전에 맞춘다.
+if command -v nvim >/dev/null 2>&1; then
+	nvim_lock="$DOTFILES/nvim/lazy-lock.json"
+	nvim_lock_backup="$(mktemp)"
+	cp "$nvim_lock" "$nvim_lock_backup"
+	nvim --headless "+Lazy! install" +qa
+	cp "$nvim_lock_backup" "$nvim_lock"
+	rm -f "$nvim_lock_backup"
+	nvim --headless "+Lazy! restore" +qa
+fi
+
+if [ "$OS" = "Darwin" ]; then
+	sh "$DOTFILES/macos.sh"
+fi
 
 echo "Done. Open a new terminal (or run: exec zsh) to load your shell."

@@ -4,10 +4,12 @@ Guidance for AI agents working in this repository.
 
 ## What this is
 
-Personal macOS dotfiles for a single user. `bootstrap.sh` sets up a fresh
-Mac end to end: Homebrew packages, shell, vim/neovim, fonts, and system
-preferences. Target platform is macOS on Apple Silicon (Homebrew at
-`/opt/homebrew`).
+Personal dotfiles for a single user, targeting macOS on Apple Silicon (Homebrew
+at `/opt/homebrew`) and Linux/WSL. `bootstrap.sh` branches on `uname -s`: on
+macOS it sets up the machine end to end (Homebrew, rustup, fonts, `macos.sh`);
+on Linux/WSL it installs `mise`, `starship`, `neovim`, `powerlevel10k`, `cship`,
+and `~/.gitconfig.local`. On both platforms it symlinks configs, installs Node 24
+and Python 3.15 via `mise`, and syncs agent plugins.
 
 ## Layout
 
@@ -20,7 +22,7 @@ preferences. Target platform is macOS on Apple Silicon (Homebrew at
 | `nvim/`             | LazyVim (Neovim) config, symlinked to `~/.config/nvim`.       |
 | `ghostty/config`    | Ghostty terminal config, symlinked to `~/.config/ghostty/config`. |
 | `vscode/settings.json` | VS Code user settings, symlinked into `~/Library/Application Support/Code/User/`. |
-| `lazygit/config.yml` | lazygit config, symlinked into `~/Library/Application Support/lazygit/`. |
+| `lazygit/config.yml` | lazygit config, symlinked into `~/Library/Application Support/lazygit/` (macOS) or `~/.config/lazygit/` (Linux). |
 | `claude/`           | Claude Code `settings.json` and `commands/`, symlinked into `~/.claude/`. |
 | `fonts/`            | Vendored font files, copied into `~/Library/Fonts`.            |
 | `bin/`              | Dotfiles symlinked into `$HOME` (see below).                   |
@@ -44,7 +46,7 @@ Files in `bin/` are symlinked into `$HOME` by `bootstrap.sh`
 - New system preferences go in `macos.sh`, grouped by the existing section
   headers, and must stay idempotent (safe to run repeatedly).
 - `bootstrap.sh` uses `set -e`; guard commands that may exit non-zero on a
-  second run (e.g. `asdf plugin add ... || true`).
+  second run (e.g. `brew untap ... || true`).
 
 ## Comments
 
@@ -73,12 +75,9 @@ Repo-specific notes:
 
 ## Gotchas
 
-- asdf 0.16+ (the Go rewrite, what Homebrew installs) removed `asdf.sh` and
-  `asdf global`. `.zshrc` adds `$ASDF_DATA_DIR/shims` to `PATH`; bootstrap uses
-  `asdf set -u`. Don't reintroduce `source .../asdf.sh`.
-- `aws-gate` is a pip tool on asdf's Python 3.10 (installed by `bootstrap.sh`),
-  not a Homebrew formula: its pinned `cffi` only builds on 3.10 and brew forces a
-  newer Python. Keep it on asdf; don't move it into the Brewfile.
+- Runtime versions (Node 24, Python 3.15) are managed uniformly with `mise` on
+  both macOS and Linux/WSL (`mise use --global` in `bootstrap.sh`,
+  `eval "$(mise activate zsh)"` in `bin/.zshrc`).
 - `.zshrc` auto-launches `tmux` on shell start, so never `source ~/.zshrc` from
   inside a script — it will hang.
 - The `[maintenance]` repo path in `bin/.gitconfig` is a machine-local absolute

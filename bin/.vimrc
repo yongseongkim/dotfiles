@@ -15,3 +15,11 @@ set expandtab " spaces are used for indenting lines
 set tabstop=4 " will insert 4 spaces for a line indent
 set shiftwidth=4 " the '>>' or '<<' operators to add or remove indentation
 set clipboard+=unnamed
+
+let s:clip = '/mnt/c/Windows/System32/clip.exe'
+if executable(s:clip)
+    augroup WSLYank
+        autocmd!
+        autocmd TextYankPost * if v:event.operator ==# 'y' | call system(s:clip, @0) | endif
+    augroup END
+endif

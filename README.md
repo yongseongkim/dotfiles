@@ -1,7 +1,8 @@
 # dotfiles
 
-Personal macOS (Apple Silicon) setup — Homebrew packages, shell, vim/neovim,
-fonts, and system preferences, all driven by `bootstrap.sh`.
+Personal macOS (Apple Silicon) and WSL/Linux setup — shell, vim/neovim,
+Claude/agent plugins, and (on macOS) Homebrew packages, fonts, and system
+preferences, all driven by `bootstrap.sh`.
 
 ## Setup
 
@@ -20,24 +21,19 @@ fonts, and system preferences, all driven by `bootstrap.sh`.
 
 ## What bootstrap does
 
-- Installs Homebrew packages, casks, App Store apps, and VS Code extensions
-  from [`Brewfile`](Brewfile), plus oh-my-zsh, Claude Code (with `cship`), and
-  Antigravity CLI (`agy`).
-- Clones [`yongseongkim/agent-plugins`](https://github.com/yongseongkim/agent-plugins)
-  to `~/agent-plugins` and syncs its plugins to Antigravity (`agy`), Claude Code,
-  and Codex via [`sync-agent-plugins.sh`](sync-agent-plugins.sh) (`.zshrc`
-  wrappers keep each tool synced whenever `~/agent-plugins` advances).
-- Symlinks [`bin/`](bin) dotfiles into `$HOME`, the [`ghostty/`](ghostty)
-  config into `~/.config`, [`vscode/`](vscode) and [`lazygit/`](lazygit)
-  configs into `~/Library/Application Support`, and [`claude/`](claude)
-  settings and slash commands into `~/.claude`.
-- Symlinks the LazyVim config ([`nvim/`](nvim)) to `~/.config/nvim` (an existing
-  real config is backed up to `nvim.bak`) and installs vim-plug for vim.
-- Copies [`fonts/`](fonts) into `~/Library/Fonts`.
-- Installs Node, Python, and Ruby via asdf (Python also provides `aws-gate`),
-  and Rust via rustup.
-- Applies macOS preferences via [`macos.sh`](macos.sh) — re-runnable; some
-  settings need a logout/restart to take effect.
+- On macOS: installs Homebrew packages, casks, App Store apps, and VS Code
+  extensions from [`Brewfile`](Brewfile), fonts into `~/Library/Fonts`,
+  Rust via rustup, and macOS preferences via [`macos.sh`](macos.sh).
+- On Linux/WSL: installs `mise`, `starship`, `neovim` (official release tarball
+  into `~/.local`), and `powerlevel10k` (oh-my-zsh custom theme), creates
+  `~/.gitconfig.local` with `credential.helper = store`, and links `lazygit`
+  to `~/.config/lazygit`.
+- On both: installs oh-my-zsh, Claude Code (with `cship`), Antigravity CLI
+  (`agy`), and Node 24 + Python 3.15 via `mise`; symlinks [`bin/`](bin) dotfiles
+  into `$HOME`, [`claude/`](claude) into `~/.claude`, and [`nvim/`](nvim) to
+  `~/.config/nvim`; installs vim-plug and syncs
+  [`yongseongkim/agent-plugins`](https://github.com/yongseongkim/agent-plugins)
+  via [`sync-agent-plugins.sh`](sync-agent-plugins.sh).
 
 ## Manual steps (not in this public repo)
 
