@@ -1,4 +1,4 @@
-# 서드파티 tap
+# 서드파티 tap (추가할 때는 bootstrap.sh의 brew trust --tap 목록에도 함께 넣는다)
 tap 'adembc/tap'
 tap 'hashicorp/tap'
 tap 'tw93/tap'
@@ -16,8 +16,7 @@ brew 'tw93/tap/mole'
 brew 'tmux'
 brew 'neovim'
 brew 'tree-sitter-cli'
-brew 'asdf'
-brew 'libyaml' # asdf가 Ruby를 소스에서 빌드할 때 쓴다
+brew 'mise'
 brew 'uv'
 brew 'deno'
 brew 'zoxide'

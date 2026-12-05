@@ -26,6 +26,7 @@
             _height=$(stty size | awk '{print $1}');\
             git s | fzf -m --preview \"git diff {2} | head -n $_height | pygmentize\" | awk '{print $2}' | xargs git add; \
         }; f"
+# 이 Mac의 로컬 저장소 경로다.
 [maintenance]
 	repo = /Users/yongseongkim/Documents/workspace.nosync/tada-server
 [credential "https://github.com"]
@@ -34,3 +35,5 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/opt/homebrew/bin/gh auth git-credential
+[include]
+	path = ~/.gitconfig.local
