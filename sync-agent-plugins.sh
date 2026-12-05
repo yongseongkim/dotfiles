@@ -7,7 +7,7 @@ GITHUB_REPO="yongseongkim/agent-plugins"
 MARKETPLACE="yongseong-plugins"
 CACHE_DIR="$HOME/.cache/agent-plugins-sync"
 
-# bootstrap.sh는 .zshrc를 읽지 않으므로 claude와 agy가 설치된 경로를 직접 넣는다.
+# bootstrap.sh는 .zshrc를 읽지 않으므로 claude, agy, codex가 설치된 경로를 PATH에 직접 넣는다.
 export PATH="$HOME/.local/bin:$PATH"
 
 FORCE=0

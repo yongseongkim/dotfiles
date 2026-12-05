@@ -1,4 +1,4 @@
-# 서드파티 tap
+# 서드파티 tap (추가할 때는 bootstrap.sh의 brew trust --tap 목록에도 함께 넣는다)
 tap 'adembc/tap'
 tap 'hashicorp/tap'
 tap 'tw93/tap'

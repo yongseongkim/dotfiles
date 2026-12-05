@@ -29,14 +29,12 @@ fi
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-# Android SDK (only if installed)
 if [ -d "$HOME/Library/Android/sdk" ]; then
     export ANDROID_HOME="$HOME/Library/Android/sdk"
     export PATH="$PATH:$ANDROID_HOME/tools:$ANDROID_HOME/tools/bin:$ANDROID_HOME/platform-tools"
     alias adbshot="adb shell screencap -p | perl -pe 's/\x0D\x0D\x0A/\x0A/g' > screen.png"
 fi
 
-# Java: Corretto 17 (only if installed)
 if [ -d "$HOME/Library/Java/JavaVirtualMachines/corretto-17.0.10/Contents/Home" ]; then
     export JAVA_HOME="$HOME/Library/Java/JavaVirtualMachines/corretto-17.0.10/Contents/Home"
     export PATH="$JAVA_HOME/bin:$PATH"
@@ -90,10 +88,10 @@ elif [ -f "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-the
 elif [ -f /home/linuxbrew/.linuxbrew/share/powerlevel10k/powerlevel10k.zsh-theme ]; then
     source /home/linuxbrew/.linuxbrew/share/powerlevel10k/powerlevel10k.zsh-theme
 fi
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+# 프롬프트를 바꾸려면 p10k configure를 실행하거나 ~/.p10k.zsh를 직접 수정한다.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-# fieldtheory-cli: point at the second-brain repo (only if it's checked out)
+# fieldtheory-cli가 second-brain 저장소를 바라보도록 경로를 지정한다.
 if [ -d "$HOME/Documents/workspace.nosync/second-brain" ]; then
     export FT_DATA_DIR="$HOME/Documents/workspace.nosync/second-brain/bookmarks"
     export FT_LIBRARY_DIR="$HOME/Documents/workspace.nosync/second-brain/library"

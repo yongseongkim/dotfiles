@@ -36,6 +36,7 @@ defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
 # 30064771129는 Caps Lock(0x700000039), 30064771300은 Control(0x7000000E4)의 HID 키 코드다.
 # 매핑은 키보드마다 vendor-product 값으로 따로 저장된다.
 # 0-0-0은 Apple Silicon 내장 키보드이고, 1452-544-0은 외장 BT5.0Keyboard다.
+# 새 외장 키보드를 추가할 때는 hidutil list로 vendor-product 값을 확인한다.
 for kb in 0-0-0 1452-544-0; do
 	defaults -currentHost write NSGlobalDomain "com.apple.keyboard.modifiermapping.$kb" -array \
 		"<dict><key>HIDKeyboardModifierMappingSrc</key><integer>30064771129</integer><key>HIDKeyboardModifierMappingDst</key><integer>30064771300</integer></dict>"

@@ -1,115 +1,49 @@
 # AGENTS.md
 
-Guidance for AI agents working in this repository.
+macOS(Apple Silicon, `/opt/homebrew`)와 Linux/WSL 개발 환경을 구성하는 개인 dotfiles 저장소다.
+전체 설치 흐름과 구성도는 [README.md](README.md)에 있다.
 
-## What this is
+## 작업별 시작 위치
 
-Personal dotfiles for a single user, targeting macOS on Apple Silicon (Homebrew
-at `/opt/homebrew`) and Linux/WSL. `bootstrap.sh` branches on `uname -s`: on
-macOS it sets up the machine end to end (Homebrew, rustup, fonts, `macos.sh`);
-on Linux/WSL it installs `mise`, `starship`, `neovim`, `powerlevel10k`, `cship`,
-and `~/.gitconfig.local`. On both platforms it symlinks configs, installs Node 24
-and Python 3.15 via `mise`, and syncs agent plugins.
+| 작업 | 처음 볼 곳 |
+|------|------------|
+| 초기 설치 흐름과 OS 분기 변경 | [bootstrap.sh](bootstrap.sh) |
+| macOS 패키지·cask·App Store 앱·VS Code 확장 변경 | [Brewfile](Brewfile) (서드파티 tap 추가 시 [bootstrap.sh](bootstrap.sh)의 `brew trust --tap`도 함께 갱신) |
+| macOS 시스템 설정 변경 | [macos.sh](macos.sh) |
+| 셸 환경, 별칭, 에이전트 CLI 래퍼 변경 | [bin/.zshrc](bin/.zshrc) |
+| Git, tmux, Vim, IdeaVim, Powerlevel10k 설정 변경 | [bin/](bin/) (파일을 추가하면 [bootstrap.sh](bootstrap.sh)의 심볼릭 링크 목록에도 추가) |
+| LazyVim 설정과 플러그인 버전 변경 | [nvim/](nvim/) |
+| Claude Code 설정과 슬래시 명령 변경 | [claude/](claude/) |
+| 에이전트 플러그인 동기화 방식 변경 | [sync-agent-plugins.sh](sync-agent-plugins.sh)와 [bin/.zshrc](bin/.zshrc)의 `agy`·`claude`·`codex` 래퍼 |
+| 앱별 설정과 폰트 변경 | [ghostty/config](ghostty/config), [vscode/settings.json](vscode/settings.json), [lazygit/config.yml](lazygit/config.yml), [fonts/](fonts/) |
 
-## Layout
+## 지켜야 할 규칙
 
-| Path                | Purpose                                                        |
-|---------------------|----------------------------------------------------------------|
-| `bootstrap.sh`      | One-shot machine setup. Run from a fresh checkout.             |
-| `macos.sh`          | `defaults write` system prefs (appearance, keyboard, input sources, shortcuts, trackpad, dock, Finder, typing). Called by bootstrap; safe to re-run. |
-| `sync-agent-plugins.sh` | Clones/pulls `~/agent-plugins` and syncs its plugins to `agy`, Claude Code, and Codex (HEAD-cached per tool). |
-| `Brewfile`          | Homebrew formulae, casks, `mas` App Store apps, `vscode` extensions (`brew bundle`). |
-| `nvim/`             | LazyVim (Neovim) config, symlinked to `~/.config/nvim`.       |
-| `ghostty/config`    | Ghostty terminal config, symlinked to `~/.config/ghostty/config`. |
-| `vscode/settings.json` | VS Code user settings, symlinked into `~/Library/Application Support/Code/User/`. |
-| `lazygit/config.yml` | lazygit config, symlinked into `~/Library/Application Support/lazygit/` (macOS) or `~/.config/lazygit/` (Linux). |
-| `claude/`           | Claude Code `settings.json` and `commands/`, symlinked into `~/.claude/`. |
-| `fonts/`            | Vendored font files, copied into `~/Library/Fonts`.            |
-| `bin/`              | Dotfiles symlinked into `$HOME` (see below).                   |
-| `README.md`         | Human setup instructions.                                      |
+- **이 저장소는 공개 저장소다.**
+  SSH 키, `~/.ssh/config`, 클라우드 인증 정보, API 토큰 같은 비밀 정보와 기기 전용 설정은 커밋하지 않고 [README.md](README.md)의 수동 설정 목록에 적는다.
+- 셸 스크립트는 bash 전용 문법을 쓰지 않고 POSIX `sh`(`#!/bin/sh`)로 작성한다.
+- 스크립트는 현재 작업 디렉터리에 의존하지 않고 `DOTFILES="$HOME/dotfiles"` 기준 절대 경로를 사용한다.
+- `bootstrap.sh`는 `set -e`로 실행되므로 두 번째 실행에서 0이 아닌 종료 코드를 낼 수 있는 명령은 `|| true`로 가드한다.
+- `macos.sh`의 설정은 기존 섹션에 묶고 여러 번 실행해도 같은 결과가 되도록 유지한다.
+- `fonts/`에 폰트 파일을 추가하면 `bootstrap.sh`가 자동으로 `~/Library/Fonts`에 복사한다.
+- 주석은 코드만 읽어서는 알 수 없는 이유·외부 제약·분기 우선순위만 한국어 한다체로 한 줄에 한 문장씩 적는다.
+  `echo` 출력은 영어로 유지하고, `macos.sh`의 섹션 배너는 한글 전각 폭을 계산해 닫는 `#`을 정렬한다.
+- 커밋은 사용자가 요청했을 때만 수행한다.
 
-Files in `bin/` are symlinked into `$HOME` by `bootstrap.sh`
-(`.zshrc`, `.p10k.zsh`, `.gitconfig`, `.gitignore_global`, `.tmux.conf`, `.vimrc`,
-`.ideavimrc`). Editing the repo file edits the live config, and vice versa.
+## 주의할 제약
 
-## Conventions
+- `bin/` 아래 파일과 `claude/`, `nvim/`, 앱 설정 파일은 `$HOME`에 심볼릭 링크로 연결돼 있다.
+  저장소 파일을 수정하면 실행 환경에 바로 반영되고, 앱이 바꾼 설정도 저장소 diff로 나타난다.
+- `bin/.zshrc`는 셸 시작 시 `tmux`를 자동 실행하므로 스크립트 안에서 `~/.zshrc`를 `source`하면 멈춘다.
+- `nvim/lazy-lock.json`은 `:Lazy update`나 `:Lazy sync`를 실행하면 `lazy.nvim`이 다시 쓴다.
+  플러그인 버전을 기기 간에 고정하므로 해당 diff는 그대로 커밋한다.
+- `claude/settings.json`은 Claude Code(`/config`, 플러그인 설치 등)가 직접 수정한다.
+  diff를 검토해 `feedbackSurveyState` 같은 임시 키는 제외한다.
 
-- The repo is **public**. Never commit secrets or machine-private config: SSH
-  keys/config, cloud credentials, API tokens. List those under "Manual steps"
-  in `README.md` instead.
-- Shell scripts are POSIX `sh` (`#!/bin/sh`), not bash. Don't use bashisms.
-- Code comments follow the rule in [Comments](#comments) below.
-- Reference repo paths via the `DOTFILES="$HOME/dotfiles"` variable and absolute
-  paths — never rely on the current working directory.
-- New dotfiles go in `bin/` and must be added to the symlink block in
-  `bootstrap.sh`. New fonts go in `fonts/` (already globbed by bootstrap).
-- New system preferences go in `macos.sh`, grouped by the existing section
-  headers, and must stay idempotent (safe to run repeatedly).
-- `bootstrap.sh` uses `set -e`; guard commands that may exit non-zero on a
-  second run (e.g. `brew untap ... || true`).
+## 검증
 
-## Comments
+별도 테스트 스위트는 없으므로 문법 검사와 실행으로 변경을 확인한다.
 
-주석은 코드만 읽어서는 알 수 없는 것만 한국어로 적는다. 비즈니스 규칙이나 외부 시스템 제약처럼 코드에 드러나지 않는 이유, 코드를 따라 읽어도 한눈에 안 잡히는 분기 우선순위, 흔한 방식을 벗어난 결정은 적는다. "본 PR"처럼 그때만 통하는 말, 단계 번호나 시그니처처럼 코드가 이미 말해주는 것, 어느 시스템에서나 당연한 기술 상식, require·check 메시지의 되풀이는 적지 않는다.
-
-무엇을 바꿨는지, 예전에 어땠는지는 PR 과 git log 에 남기고, 주석에는 지금 어떤지와 왜 그런지를 쓴다.
-
-영어를 직역하지 않는다. 개념어는 영어 그대로 써도 되지만, 동사와 형용사는 그 코드에서 실제로 일어나는 일로 풀어 쓰고 일상에서 안 쓰는 한자어는 피한다. 아래는 직역(왼쪽)을 풀어 쓴(오른쪽) 예시다.
-
-- 앱이 우리가 쓴 값을 덮어쓰지 않게 한다(clobber) → 시스템 설정 앱이 열려 있으면 여기서 쓴 값을 앱이 다시 덮어쓴다.
-- Dock이 이 목록으로 초기화된다(reset) → Dock에 직접 추가한 앱은 이 스크립트를 다시 실행하면 사라진다.
-- 현재 셸에 brew를 불러온다(load) → 방금 설치한 brew는 아직 이 셸의 PATH에 없다.
-- 고정해 둔 lock 파일을 복원한다(restore) → Lazy install이 lazy-lock.json을 다시 쓰므로, 커밋된 파일을 되돌린 뒤 restore로 그 버전에 맞춘다.
-
-한 줄에 한 문장을 쓴다. 긴 문장을 나눌 때는 절 경계에서 끊는다.
-
-같은 설명을 두 번 쓰지 않는다. 두 곳에 필요하면 처음 한 곳에만 쓰고, 세 곳 이상이면 그 코드를 함수로 묶어 설명을 함수에 한 번만 둔다.
-
-용어는 기존 용례를 grep 해서 맞춘다. macOS 설정 이름은 시스템 설정의 한국어 표기를 따른다(입력 소스, 보조 키, 탭하여 클릭하기).
-
-Repo-specific notes:
-
-- `echo` output stays in English; only comments are Korean.
-- Hangul is double-width, so pad `macos.sh` section banners by display width
-  to keep the closing `#` aligned.
-
-## Gotchas
-
-- Runtime versions (Node 24, Python 3.15) are managed uniformly with `mise` on
-  both macOS and Linux/WSL (`mise use --global` in `bootstrap.sh`,
-  `eval "$(mise activate zsh)"` in `bin/.zshrc`).
-- `.zshrc` auto-launches `tmux` on shell start, so never `source ~/.zshrc` from
-  inside a script — it will hang.
-- The `[maintenance]` repo path in `bin/.gitconfig` is a machine-local absolute
-  path; it only applies on this Mac.
-- `nvim/lazy-lock.json` is rewritten by lazy.nvim on `:Lazy update`/`:Lazy sync`.
-  That diff is expected — commit it as-is to pin plugin versions across machines.
-- `claude/settings.json` is likewise rewritten by Claude Code (`/config`, plugin
-  installs). Review the diff and drop transient keys like `feedbackSurveyState`.
-- Third-party taps must also be listed in bootstrap's `brew trust --tap` line, or
-  Homebrew 6 refuses to load their formulae.
-- `mas` entries in the Brewfile need an App Store sign-in and run as root (sudo
-  prompt). Without the sign-in `brew bundle` exits non-zero and `set -e` stops
-  bootstrap; the fix is to sign in and re-run.
-- Caps Lock remapping in `macos.sh` is keyed per keyboard (`vendor-product-0`;
-  `0-0-0` is the Apple Silicon built-in). A new external keyboard needs its own
-  entry: get its IDs from `hidutil list`.
-- Antigravity CLI (`agy`) is installed via its official script before `.zshrc`
-  is symlinked so its PATH append doesn't dirty `bin/.zshrc` (`$HOME/.local/bin`
-  is already in `PATH`). `sync-agent-plugins.sh` syncs `~/agent-plugins` into
-  `agy` (`~/.gemini/config/plugins/` symlinks), Claude Code, and Codex;
-  `bootstrap.sh` runs it with `--force all`, and the `agy()`/`claude()`/`codex()`
-  wrappers in `bin/.zshrc` re-sync per tool only when `~/agent-plugins`'s `HEAD`
-  changes (tracked under `~/.cache/agent-plugins-sync/`).
-
-## Verifying changes
-
-- Syntax-check scripts: `sh -n bootstrap.sh && sh -n macos.sh && sh -n sync-agent-plugins.sh && zsh -n bin/.zshrc`.
-- Validate the Brewfile: `brew bundle list --file=Brewfile`.
-- Check the Neovim config loads: `nvim --headless +q`.
-- There is no test suite; changes are validated by running the scripts.
-
-## Commits
-
-End commit messages with the project's standard trailer when committing on
-behalf of the user. Commit only when asked.
+- 스크립트 문법 검사: `sh -n bootstrap.sh && sh -n macos.sh && sh -n sync-agent-plugins.sh && zsh -n bin/.zshrc`
+- `Brewfile` 확인(macOS): `brew bundle list --file=Brewfile`
+- Neovim 설정 로드 확인: `nvim --headless +q`

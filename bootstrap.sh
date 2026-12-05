@@ -29,7 +29,7 @@ if [ "$OS" = "Darwin" ]; then
 
 	# xen0l/taps는 쓰지 않으므로, 이전 설치에서 남아 있으면 지운다.
 	brew untap xen0l/taps >/dev/null 2>&1 || true
-	# Homebrew 6부터는 trust 하지 않은 서드파티 tap의 formula를 불러오지 않는다.
+	# Homebrew 6부터는 trust하지 않은 서드파티 tap의 formula를 불러오지 않는다.
 	if brew trust --help >/dev/null 2>&1; then
 		brew trust --tap adembc/tap hashicorp/tap tw93/tap
 	fi
@@ -46,7 +46,7 @@ elif [ "$OS" = "Linux" ]; then
 		curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
 	fi
 
-	# Ubuntu 기본 저장소의 Neovim은 LazyVim 요구 버전보다 낮으므로 공식 릴리스 바이너리를 받는다.
+	# Linux 배포판 기본 저장소의 Neovim은 LazyVim 요구 버전보다 낮은 경우가 많아 공식 릴리스 바이너리를 받는다.
 	if ! command -v nvim >/dev/null 2>&1; then
 		case "$(uname -m)" in
 			x86_64) nvim_arch="x86_64" ;;
@@ -86,7 +86,7 @@ if [ "$OS" = "Linux" ]; then
 		git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$p10k_dir"
 	fi
 
-	# bin/.gitconfig의 gh credential helper는 macOS 경로 고정이므로 Linux/WSL은 로컬 설정으로 store를 덮어쓴다.
+	# bin/.gitconfig의 gh credential helper는 macOS 경로에 고정돼 있으므로, Linux/WSL에서는 ~/.gitconfig.local로 credential helper를 store로 덮어쓴다.
 	if [ ! -e "$HOME/.gitconfig.local" ]; then
 		cat <<'EOF' >"$HOME/.gitconfig.local"
 [credential]
@@ -101,8 +101,8 @@ EOF
 	fi
 fi
 
-# 복사하지 않고 심볼릭 링크를 건다.
-# 그래야 repo에서 고친 내용이 바로 적용되고, 앱이 바꾼 설정도 repo의 diff로 보인다.
+# 파일을 복사하지 않고 심볼릭 링크로 연결한다.
+# 저장소에서 고친 내용이 바로 반영되고, 앱이 바꾼 설정도 저장소 diff로 확인할 수 있다.
 ln -nfs "$DOTFILES/bin/.gitconfig"  "$HOME/.gitconfig"
 ln -nfs "$DOTFILES/bin/.zshrc"      "$HOME/.zshrc"
 ln -nfs "$DOTFILES/bin/.p10k.zsh"   "$HOME/.p10k.zsh"
@@ -127,7 +127,7 @@ ln -nfs "$DOTFILES/lazygit/config.yml" "$lazygit_dir/config.yml"
 
 mkdir -p "$HOME/.claude"
 ln -nfs "$DOTFILES/claude/settings.json" "$HOME/.claude/settings.json"
-# 링크할 자리에 실제 디렉터리가 있으면 ln -nfs가 그 안에 링크를 만들므로, 먼저 .bak으로 옮긴다.
+# 링크할 자리에 실제 디렉터리가 있으면 ln -nfs가 그 안에 링크를 만드므로 먼저 .bak으로 옮긴다.
 if [ -e "$HOME/.claude/commands" ] && [ ! -L "$HOME/.claude/commands" ]; then
 	mv "$HOME/.claude/commands" "$HOME/.claude/commands.bak"
 fi
@@ -135,7 +135,7 @@ ln -nfs "$DOTFILES/claude/commands" "$HOME/.claude/commands"
 
 # cship은 settings.json의 statusLine이 실행하는 Claude Code 상태 표시줄이다.
 # 설치 스크립트는 settings.json에 statusLine이 이미 있으면 건드리지 않으므로, 링크를 건 뒤에 실행한다.
-# Linux에서는 libsecret-tools 설치 여부를 묻는 프롬프트가 뜨므로 비대화형으로 건너뛴다.
+# Linux에서는 libsecret-tools 설치 여부를 묻는 프롬프트에서 멈추므로 n을 넘겨 건너뛴다.
 if [ ! -x "$HOME/.local/bin/cship" ]; then
 	cship_tmp="$(mktemp)"
 	curl -fsSL https://cship.dev/install.sh -o "$cship_tmp"
@@ -144,7 +144,7 @@ if [ ! -x "$HOME/.local/bin/cship" ]; then
 fi
 
 # agy, Claude Code, Codex의 개인 플러그인을 한 번에 등록·설치한다.
-# 이후 갱신은 .zshrc의 각 CLI 래퍼가 ~/agent-plugins의 HEAD 변경 시점에 처리한다.
+# 이후에는 .zshrc의 각 CLI 래퍼가 ~/agent-plugins의 HEAD가 바뀔 때만 다시 동기화한다.
 sh "$DOTFILES/sync-agent-plugins.sh" --force all || true
 
 if command -v vim >/dev/null 2>&1; then

@@ -11,9 +11,9 @@ set number
 set numberwidth=5
 set ruler
 set autoindent
-set expandtab " spaces are used for indenting lines
-set tabstop=4 " will insert 4 spaces for a line indent
-set shiftwidth=4 " the '>>' or '<<' operators to add or remove indentation
+set expandtab
+set tabstop=4
+set shiftwidth=4
 set clipboard+=unnamed
 
 let s:clip = '/mnt/c/Windows/System32/clip.exe'
