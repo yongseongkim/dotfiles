@@ -6,7 +6,7 @@ macOS(Apple Silicon)와 WSL/Linux 개발 환경을 `bootstrap.sh` 하나로 구�
 ```text
 bootstrap.sh
  ├─ macOS ──▶ Xcode CLT, Homebrew(Brewfile), Ghostty·VS Code 설정, 폰트, rustup, macos.sh
- ├─ Linux ──▶ mise, starship, Neovim, powerlevel10k, ~/.gitconfig.local
+ ├─ Linux ──▶ mise, starship, Neovim, win32yank.exe(WSL), powerlevel10k, ~/.gitconfig.local
  └─ 공통  ──▶ Claude Code(cship), agy, oh-my-zsh, vim-plug
               bin/·lazygit/·claude/·nvim/ 심볼릭 링크
               mise(Node 24, Python 3.15)
