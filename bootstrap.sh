@@ -63,6 +63,24 @@ elif [ "$OS" = "Linux" ]; then
 			rm -rf "$nvim_tmp"
 		fi
 	fi
+
+	# WSL의 tmux·Vim·Neovim이 clip.exe 대신 UTF-8 클립보드 복사에 쓰는 win32yank.exe를 설치한다.
+	if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then
+		if [ ! -x "$HOME/.local/bin/win32yank.exe" ]; then
+			(
+				win32yank_tmp="$(mktemp -d)"
+				trap 'rm -rf "$win32yank_tmp"' EXIT
+				curl -fsSL "https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip" -o "$win32yank_tmp/win32yank.zip"
+				if command -v unzip >/dev/null 2>&1; then
+					unzip -oq "$win32yank_tmp/win32yank.zip" win32yank.exe -d "$win32yank_tmp"
+				else
+					python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("win32yank.exe", sys.argv[2])' "$win32yank_tmp/win32yank.zip" "$win32yank_tmp"
+				fi
+				chmod +x "$win32yank_tmp/win32yank.exe"
+				mv -f "$win32yank_tmp/win32yank.exe" "$HOME/.local/bin/win32yank.exe"
+			)
+		fi
+	fi
 fi
 
 if [ ! -x "$HOME/.local/bin/claude" ]; then
