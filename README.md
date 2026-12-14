@@ -37,6 +37,7 @@ bootstrap.sh
 공개 저장소에 올리지 않는 항목은 기기마다 직접 설정합니다.
 
 - SSH 키와 `~/.ssh/config`(예: `homelab` 호스트)를 배치합니다.
+- 기기 전용 셸 설정(회사 서버 접속 명령 등)은 `~/.zshrc.local`에 두면 `~/.zshrc`가 읽습니다.
 - macOS Raycast는 `Raycast → Settings → Advanced → Import`에서 설정을 불러옵니다.
 - macOS에서 Homebrew cask가 없는 Pencil(`pencil.dev`)은 직접 설치합니다.
 

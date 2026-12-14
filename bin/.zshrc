@@ -98,4 +98,7 @@ if [ -d "$HOME/Documents/workspace.nosync/second-brain" ]; then
     export FT_COMMANDS_DIR="$HOME/Documents/workspace.nosync/second-brain/commands"
 fi
 
+# 공개 저장소에 올리지 않는 기기 전용 셸 설정은 ~/.zshrc.local 에 둔다.
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
 if [ "$TMUX" = "" ] && command -v tmux >/dev/null; then tmux; fi
